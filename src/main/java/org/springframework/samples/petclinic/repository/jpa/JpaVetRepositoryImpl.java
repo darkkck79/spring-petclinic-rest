@@ -54,6 +54,15 @@ public class JpaVetRepositoryImpl implements VetRepository {
 	}
 
 	@Override
+	public Collection<Vet> findBySpecialty(String specialty) throws DataAccessException {
+		return this.em.createQuery(
+				"SELECT vet FROM Vet vet WHERE vet.id IN (SELECT v.id FROM Vet v JOIN v.specialties s WHERE LOWER(s.name) = LOWER(:specialty))",
+				Vet.class)
+			.setParameter("specialty", specialty)
+			.getResultList();
+	}
+
+	@Override
 	public void save(Vet vet) throws DataAccessException {
         if (vet.getId() == null) {
             this.em.persist(vet);

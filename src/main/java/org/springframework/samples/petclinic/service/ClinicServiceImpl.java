@@ -124,6 +124,12 @@ public class ClinicServiceImpl implements ClinicService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Collection<Vet> findVetsBySpecialty(String specialty) throws DataAccessException {
+        return vetRepository.findBySpecialty(specialty);
+    }
+
+    @Override
     @Transactional
     public void saveVet(Vet vet) throws DataAccessException {
         vetRepository.save(vet);
