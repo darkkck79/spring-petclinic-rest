@@ -225,6 +225,62 @@ class VisitRestControllerV1Tests {
 
     @Test
     @WithMockUser(roles="OWNER_ADMIN")
+    void testGetVisitsByPetIdSuccess() throws Exception {
+        given(this.clinicService.findVisitsByPetIdAndDateRange(8, null, null))
+            .willReturn(visits);
+        this.mockMvc.perform(get("/api/visits?petId=8")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$.[0].id").value(2))
+            .andExpect(jsonPath("$.[0].petId").value(8))
+            .andExpect(jsonPath("$.[1].id").value(3))
+            .andExpect(jsonPath("$.[1].petId").value(8));
+    }
+
+    @Test
+    @WithMockUser(roles="OWNER_ADMIN")
+    void testGetVisitsByPetIdAndDateRangeSuccess() throws Exception {
+        given(this.clinicService.findVisitsByPetIdAndDateRange(8, LocalDate.of(2013, 1, 1), LocalDate.of(2013, 1, 31)))
+            .willReturn(visits);
+        this.mockMvc.perform(get("/api/visits?petId=8&from=2013-01-01&to=2013-01-31")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$.[0].id").value(2))
+            .andExpect(jsonPath("$.[1].id").value(3));
+    }
+
+    @Test
+    @WithMockUser(roles="OWNER_ADMIN")
+    void testGetVisitsByUnknownPetIdReturnsEmptyArray() throws Exception {
+        given(this.clinicService.findVisitsByPetIdAndDateRange(999, null, null))
+            .willReturn(new ArrayList<>());
+        this.mockMvc.perform(get("/api/visits?petId=999")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(roles="OWNER_ADMIN")
+    void testGetVisitsPetIdBelowOneBadRequest() throws Exception {
+        this.mockMvc.perform(get("/api/visits?petId=0")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.title").value("ConstraintViolationException"))
+            .andExpect(jsonPath("$.detail").value("The request contains invalid or missing parameters"))
+            .andExpect(jsonPath("$.schemaValidationErrors").isArray())
+            .andExpect(jsonPath("$.schemaValidationErrors[0].message").exists())
+            .andExpect(jsonPath("$.schemaValidationErrors[0].field").value("petId"))
+            .andExpect(jsonPath("$.schemaValidationErrors[0].defaultMessage").exists())
+            .andExpect(jsonPath("$.schemaValidationErrors[0].rejectedValue").value("0"));
+        verify(this.clinicService, never()).findVisitsByPetIdAndDateRange(any(), any(), any());
+    }
+
+    @Test
+    @WithMockUser(roles="OWNER_ADMIN")
     void testGetAllVisitsNotFound() throws Exception {
     	visits.clear();
     	given(this.clinicService.findAllVisits()).willReturn(visits);

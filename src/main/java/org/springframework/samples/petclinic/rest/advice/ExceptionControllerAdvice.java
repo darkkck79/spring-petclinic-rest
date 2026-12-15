@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Objects;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -201,6 +203,32 @@ public class ExceptionControllerAdvice {
         ProblemDetail detail = this.detailBuild(e, status, request.getRequestURL(), ERROR_INVALID_REQUEST);
         detail.setProperty("schemaValidationErrors",
             List.of(validationMessage(e.getField(), e.getRejectedValue(), e.getMessage())));
+        return ResponseEntity.status(status).body(detail);
+    }
+
+    /**
+     * Handles {@link ConstraintViolationException} thrown by Bean Validation on controller method parameters.
+     *
+     * @param e The {@link ConstraintViolationException} to be handled
+     * @param request {@link HttpServletRequest} object referring to the current request.
+     * @return A {@link ResponseEntity} containing the error information and a 400 Bad Request status.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    @ResponseBody
+    public ResponseEntity<ProblemDetail> handleConstraintViolationException(ConstraintViolationException e, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+        logger.debug("Constraint violation at {} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+        ProblemDetail detail = this.detailBuild(e, status, request.getRequestURL(), ERROR_INVALID_REQUEST);
+        List<ValidationMessageDto> schemaValidationErrors = e.getConstraintViolations().stream()
+            .map(violation -> {
+                String field = "";
+                for (Path.Node node : violation.getPropertyPath()) {
+                    field = node.getName();
+                }
+                return validationMessage(field, violation.getInvalidValue(), violation.getMessage());
+            })
+            .toList();
+        detail.setProperty("schemaValidationErrors", schemaValidationErrors);
         return ResponseEntity.status(status).body(detail);
     }
 

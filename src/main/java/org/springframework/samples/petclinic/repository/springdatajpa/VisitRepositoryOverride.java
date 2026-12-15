@@ -34,4 +34,6 @@ public interface VisitRepositoryOverride {
 
 	Collection<Visit> findByDateRange(LocalDate from, LocalDate to);
 
+	Collection<Visit> findByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to);
+
 }

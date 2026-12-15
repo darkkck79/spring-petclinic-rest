@@ -80,8 +80,17 @@ public class JpaVisitRepositoryImpl implements VisitRepository {
 
 	@Override
 	public Collection<Visit> findByDateRange(LocalDate from, LocalDate to) throws DataAccessException {
+        return findByPetIdAndDateRange(null, from, to);
+	}
+
+	@Override
+	public Collection<Visit> findByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to) throws DataAccessException {
         StringBuilder jpql = new StringBuilder("SELECT v FROM Visit v");
         String sep = " WHERE ";
+        if (petId != null) {
+            jpql.append(sep).append("v.pet.id = :petId");
+            sep = " AND ";
+        }
         if (from != null) {
             jpql.append(sep).append("v.date >= :from");
             sep = " AND ";
@@ -91,6 +100,9 @@ public class JpaVisitRepositoryImpl implements VisitRepository {
         }
         jpql.append(" ORDER BY v.date, v.id");
         TypedQuery<Visit> query = this.em.createQuery(jpql.toString(), Visit.class);
+        if (petId != null) {
+            query.setParameter("petId", petId);
+        }
         if (from != null) {
             query.setParameter("from", from);
         }

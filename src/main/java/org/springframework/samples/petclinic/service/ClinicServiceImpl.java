@@ -106,6 +106,12 @@ public class ClinicServiceImpl implements ClinicService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Collection<Visit> findVisitsByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to) throws DataAccessException {
+        return visitRepository.findByPetIdAndDateRange(petId, from, to);
+    }
+
+    @Override
     @Transactional
     public void deleteVisit(Visit visit) throws DataAccessException {
         visitRepository.delete(visit);

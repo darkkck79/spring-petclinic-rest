@@ -50,6 +50,7 @@ public interface ClinicService {
 	Visit findVisitById(int visitId) throws DataAccessException;
 	Collection<Visit> findAllVisits() throws DataAccessException;
 	Collection<Visit> findVisitsByDateRange(LocalDate from, LocalDate to) throws DataAccessException;
+	Collection<Visit> findVisitsByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to) throws DataAccessException;
 	void saveVisit(Visit visit) throws DataAccessException;
 	void deleteVisit(Visit visit) throws DataAccessException;
 	Vet findVetById(int id) throws DataAccessException;

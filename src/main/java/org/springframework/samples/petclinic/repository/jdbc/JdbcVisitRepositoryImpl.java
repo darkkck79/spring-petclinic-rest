@@ -130,8 +130,17 @@ public class JdbcVisitRepositoryImpl implements VisitRepository {
 
     @Override
     public Collection<Visit> findByDateRange(LocalDate from, LocalDate to) throws DataAccessException {
+        return findByPetIdAndDateRange(null, from, to);
+    }
+
+    @Override
+    public Collection<Visit> findByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to) throws DataAccessException {
         MapSqlParameterSource params = new MapSqlParameterSource();
         List<String> conditions = new ArrayList<>();
+        if (petId != null) {
+            conditions.add("visits.pet_id = :petId");
+            params.addValue("petId", petId);
+        }
         if (from != null) {
             conditions.add("visits.visit_date >= :from");
             params.addValue("from", from);

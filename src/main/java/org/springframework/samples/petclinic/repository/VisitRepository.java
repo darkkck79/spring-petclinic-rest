@@ -55,6 +55,12 @@ public interface VisitRepository {
 	 */
 	Collection<Visit> findByDateRange(LocalDate from, LocalDate to) throws DataAccessException;
 
+	/**
+	 * Find visits matching the given pet ID and date range. Any <code>null</code> argument places no
+	 * restriction on that field; date bounds are inclusive, and results are ordered by visit date then ID.
+	 */
+	Collection<Visit> findByPetIdAndDateRange(Integer petId, LocalDate from, LocalDate to) throws DataAccessException;
+
 	void delete(Visit visit) throws DataAccessException;
 
 }
