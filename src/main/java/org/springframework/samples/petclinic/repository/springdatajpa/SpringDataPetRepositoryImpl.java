@@ -39,13 +39,26 @@ public class SpringDataPetRepositoryImpl implements PetRepositoryOverride {
 	@SuppressWarnings("unchecked")
 	@Override
 	public Collection<Pet> findAll(PetSort sort) {
-		String orderBy = switch (sort) {
+		return this.em.createQuery("SELECT pet FROM Pet pet ORDER BY " + orderBy(sort)).getResultList();
+	}
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public Collection<Pet> findAllByTypeName(String typeName, PetSort sort) {
+		return this.em.createQuery("SELECT pet FROM Pet pet WHERE LOWER(pet.type.name) = LOWER(:type) ORDER BY "
+				+ orderBy(sort)).setParameter("type", typeName).getResultList();
+	}
+
+	private String orderBy(PetSort sort) {
+		if (sort == null) {
+			return "pet.id ASC";
+		}
+		return switch (sort) {
 			case NAME_ASC -> "LOWER(pet.name) ASC, pet.id ASC";
 			case NAME_DESC -> "LOWER(pet.name) DESC, pet.id ASC";
 			case BIRTH_DATE_ASC -> "pet.birthDate ASC, pet.id ASC";
 			case BIRTH_DATE_DESC -> "pet.birthDate DESC, pet.id ASC";
 		};
-		return this.em.createQuery("SELECT pet FROM Pet pet ORDER BY " + orderBy).getResultList();
 	}
 
 	@Override

@@ -77,6 +77,12 @@ public class ClinicServiceImpl implements ClinicService {
 
     @Override
     @Transactional(readOnly = true)
+    public Collection<Pet> findPetsByTypeName(String typeName, PetSort sort) throws DataAccessException {
+        return petRepository.findAllByTypeName(typeName, sort);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<Pet> findPets(Pageable pageable) throws DataAccessException {
         return petRepository.findAll(pageable);
     }

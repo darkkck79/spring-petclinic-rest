@@ -179,6 +179,50 @@ class PetRestControllerV1Tests {
 
     @Test
     @WithMockUser(roles = "OWNER_ADMIN")
+    void testGetPetsByTypeSuccess() throws Exception {
+        when(this.clinicService.findPetsByTypeName("cat", null)).thenReturn(petMapper.toPets(this.pets));
+
+        this.mockMvc.perform(get("/api/pets")
+                .param("type", "cat")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$.[0].id").value(3))
+            .andExpect(jsonPath("$.[1].id").value(4));
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER_ADMIN")
+    void testGetPetsByTypeNotFound() throws Exception {
+        when(this.clinicService.findPetsByTypeName("fish", null)).thenReturn(List.of());
+
+        this.mockMvc.perform(get("/api/pets")
+                .param("type", "fish")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER_ADMIN")
+    void testGetPetsByTypeInvalidSortBadRequest() throws Exception {
+        this.mockMvc.perform(get("/api/pets")
+                .param("type", "cat")
+                .param("sort", "age")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.title").value("InvalidRequestParameterException"))
+            .andExpect(jsonPath("$.detail").value("The request contains invalid or missing parameters"))
+            .andExpect(jsonPath("$.schemaValidationErrors").isArray())
+            .andExpect(jsonPath("$.schemaValidationErrors[0].message").exists())
+            .andExpect(jsonPath("$.schemaValidationErrors[0].field").value("sort"))
+            .andExpect(jsonPath("$.schemaValidationErrors[0].rejectedValue").value("age"))
+            .andExpect(jsonPath("$.schemaValidationErrors[0].defaultMessage").exists());
+        verifyNoInteractions(this.clinicService);
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER_ADMIN")
     void testGetAllPetsNotFound() throws Exception {
         pets.clear();
         given(this.clinicService.findAllPets()).willReturn(petMapper.toPets(pets));

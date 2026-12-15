@@ -34,4 +34,6 @@ public interface PetRepositoryOverride {
 
 	Collection<Pet> findAll(PetSort sort);
 
+	Collection<Pet> findAllByTypeName(String typeName, PetSort sort);
+
 }

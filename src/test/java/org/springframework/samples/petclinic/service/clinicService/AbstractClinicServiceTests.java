@@ -237,6 +237,30 @@ abstract class AbstractClinicServiceTests {
         assertThat(sortedPetIds(PetSort.BIRTH_DATE_DESC)).containsExactly(7, 8, 2, 13, 9, 3, 5, 1, 12, 11, 4, 6, 10);
     }
 
+    private List<Integer> petIdsByType(String type, PetSort sort) {
+        return this.clinicService.findPetsByTypeName(type, sort).stream().map(Pet::getId).toList();
+    }
+
+    @Test
+    void shouldFindPetsByTypeNameIgnoringCase() {
+        assertThat(petIdsByType("CaT", null)).containsExactly(1, 7, 8, 13);
+    }
+
+    @Test
+    void shouldFindPetsByTypeNameSortedByBirthDateAsc() {
+        assertThat(petIdsByType("cat", PetSort.BIRTH_DATE_ASC)).containsExactly(1, 13, 7, 8);
+    }
+
+    @Test
+    void shouldFindPetsByTypeNameSortedByBirthDateDesc() {
+        assertThat(petIdsByType("cat", PetSort.BIRTH_DATE_DESC)).containsExactly(7, 8, 13, 1);
+    }
+
+    @Test
+    void shouldFindNoPetsForUnknownTypeName() {
+        assertThat(petIdsByType("fish", null)).isEmpty();
+    }
+
     @Test
     @Transactional
     void shouldDeletePet(){
