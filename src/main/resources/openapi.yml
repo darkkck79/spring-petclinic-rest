@@ -1130,6 +1130,15 @@ paths:
       summary: Lists visits
       description: Returns an array of visit .
       parameters:
+        - name: petId
+          in: query
+          description: Only return visits of the pet with this ID.
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+          example: 7
         - name: from
           in: query
           description: Only return visits on or after this date (inclusive).

@@ -375,6 +375,26 @@ abstract class AbstractClinicServiceTests {
     }
 
     @Test
+    void shouldFindVisitsByPetIdOnly() {
+        Collection<Visit> visits = this.clinicService.findVisitsByPetIdAndDateRange(7, null, null);
+        assertThat(visits).extracting(Visit::getId).containsExactly(1, 4);
+        assertThat(visits).allSatisfy(v -> assertThat(v.getPet().getId()).isEqualTo(7));
+    }
+
+    @Test
+    void shouldFindVisitsByPetIdWithinDateRange() {
+        Collection<Visit> visits = this.clinicService
+            .findVisitsByPetIdAndDateRange(7, LocalDate.of(2013, 1, 2), LocalDate.of(2013, 1, 31));
+        assertThat(visits).extracting(Visit::getId).containsExactly(4);
+    }
+
+    @Test
+    void shouldReturnEmptyVisitsForPetWithoutVisits() {
+        Collection<Visit> visits = this.clinicService.findVisitsByPetIdAndDateRange(2, null, null);
+        assertThat(visits).isEmpty();
+    }
+
+    @Test
     void shouldFindAllVisits(){
         Collection<Visit> visits = this.clinicService.findAllVisits();
         Visit visit1 = EntityUtils.getById(visits, Visit.class, 1);

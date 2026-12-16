@@ -56,9 +56,13 @@ public class VisitRestControllerV1 implements VisitsApi {
 
     @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
     @Override
-    public ResponseEntity<List<VisitDto>> listVisits(LocalDate from, LocalDate to) {
+    public ResponseEntity<List<VisitDto>> listVisits(Integer petId, LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new InvalidDateRangeException("from", from.toString(), "must not be after 'to' (" + to + ")");
+        }
+        if (petId != null) {
+            List<Visit> filtered = new ArrayList<>(this.clinicService.findVisitsByPetIdAndDateRange(petId, from, to));
+            return new ResponseEntity<>(new ArrayList<>(visitMapper.toVisitsDto(filtered)), HttpStatus.OK);
         }
         if (from != null || to != null) {
             List<Visit> filtered = new ArrayList<>(this.clinicService.findVisitsByDateRange(from, to));
