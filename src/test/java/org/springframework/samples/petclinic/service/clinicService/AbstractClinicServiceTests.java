@@ -179,6 +179,39 @@ abstract class AbstractClinicServiceTests {
     }
 
     @Test
+    void shouldFindVetsBySpecialtyIgnoringCase() {
+        Collection<Vet> vets = this.clinicService.findVetsBySpecialty("RaDiOlOgY");
+        assertThat(vets).hasSize(2);
+        assertThat(vets).extracting(Vet::getId).containsExactlyInAnyOrder(2, 5);
+        assertThat(vets).extracting(Vet::getLastName).containsExactlyInAnyOrder("Leary", "Stevens");
+    }
+
+    @Test
+    void shouldFindVetsBySpecialtyListingEachVetOnceWithAllSpecialties() {
+        Collection<Vet> vets = this.clinicService.findVetsBySpecialty("surgery");
+        assertThat(vets).hasSize(2);
+        assertThat(vets).extracting(Vet::getId).containsExactlyInAnyOrder(3, 4);
+
+        Vet douglas = EntityUtils.getById(vets, Vet.class, 3);
+        assertThat(douglas.getFirstName()).isEqualTo("Linda");
+        assertThat(douglas.getLastName()).isEqualTo("Douglas");
+        assertThat(douglas.getNrOfSpecialties()).isEqualTo(2);
+        assertThat(douglas.getSpecialties()).extracting(Specialty::getName)
+            .containsExactly("dentistry", "surgery");
+
+        Vet ortega = EntityUtils.getById(vets, Vet.class, 4);
+        assertThat(ortega.getLastName()).isEqualTo("Ortega");
+        assertThat(ortega.getSpecialties()).extracting(Specialty::getName)
+            .containsExactly("surgery");
+    }
+
+    @Test
+    void shouldNotFindVetsByUnknownSpecialty() {
+        Collection<Vet> vets = this.clinicService.findVetsBySpecialty("cardiology");
+        assertThat(vets).isEmpty();
+    }
+
+    @Test
     @Transactional
     void shouldAddNewVisitForPet() {
         Pet pet7 = this.clinicService.findPetById(7);

@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.samples.petclinic.mapper.VetMapper;
+import org.springframework.samples.petclinic.model.Specialty;
 import org.springframework.samples.petclinic.model.Vet;
 import org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice;
 import org.springframework.samples.petclinic.service.ClinicService;
@@ -134,6 +135,34 @@ class VetRestControllerV1Tests {
     	given(this.clinicService.findAllVets()).willReturn(vets);
         this.mockMvc.perform(get("/api/vets")
         	.accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
+    void testGetVetsBySpecialtySuccess() throws Exception {
+        Specialty radiology = new Specialty();
+        radiology.setId(1);
+        radiology.setName("radiology");
+        Vet helen = vets.get(1);
+        helen.addSpecialty(radiology);
+        given(this.clinicService.findVetsBySpecialty("radiology")).willReturn(List.of(helen));
+        this.mockMvc.perform(get("/api/vets?specialty=radiology")
+            .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$.[0].id").value(2))
+            .andExpect(jsonPath("$.[0].firstName").value("Helen"))
+            .andExpect(jsonPath("$.[0].specialties[0].name").value("radiology"))
+            .andExpect(jsonPath("$.[1]").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
+    void testGetVetsBySpecialtyNotFound() throws Exception {
+        given(this.clinicService.findVetsBySpecialty("cardiology")).willReturn(List.of());
+        this.mockMvc.perform(get("/api/vets?specialty=cardiology")
+            .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isNotFound());
     }
 

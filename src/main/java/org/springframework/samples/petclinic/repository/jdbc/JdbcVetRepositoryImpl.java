@@ -78,7 +78,25 @@ public class JdbcVetRepositoryImpl implements VetRepository {
         vets.addAll(this.jdbcTemplate.query(
             "SELECT id, first_name, last_name FROM vets ORDER BY last_name,first_name",
             BeanPropertyRowMapper.newInstance(Vet.class)));
+        loadSpecialties(vets);
+        return vets;
+    }
 
+    @Override
+    public Collection<Vet> findBySpecialty(String specialty) throws DataAccessException {
+        Map<String, Object> params = new HashMap<>();
+        params.put("specialty", specialty);
+        List<Vet> vets = this.namedParameterJdbcTemplate.query(
+            "SELECT id, first_name, last_name FROM vets WHERE id IN (" +
+                "SELECT vs.vet_id FROM vet_specialties vs JOIN specialties s ON s.id = vs.specialty_id " +
+                "WHERE LOWER(s.name) = LOWER(:specialty)) ORDER BY last_name,first_name",
+            params,
+            BeanPropertyRowMapper.newInstance(Vet.class));
+        loadSpecialties(vets);
+        return vets;
+    }
+
+    private void loadSpecialties(List<Vet> vets) {
         // Retrieve the list of all possible specialties.
         final List<Specialty> specialties = this.jdbcTemplate.query(
             "SELECT id, name FROM specialties",
@@ -100,7 +118,6 @@ public class JdbcVetRepositoryImpl implements VetRepository {
                 vet.addSpecialty(specialty);
             }
         }
-        return vets;
     }
 
 	@Override

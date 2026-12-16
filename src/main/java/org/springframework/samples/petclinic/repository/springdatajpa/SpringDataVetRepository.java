@@ -15,8 +15,12 @@
  */
 package org.springframework.samples.petclinic.repository.springdatajpa;
 
+import java.util.Collection;
+
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.samples.petclinic.model.Vet;
 import org.springframework.samples.petclinic.repository.VetRepository;
 
@@ -29,4 +33,8 @@ import org.springframework.samples.petclinic.repository.VetRepository;
 
 @Profile("spring-data-jpa")
 public interface SpringDataVetRepository extends VetRepository, Repository<Vet, Integer> {
+
+    @Override
+    @Query("SELECT vet FROM Vet vet WHERE vet.id IN (SELECT v.id FROM Vet v JOIN v.specialties s WHERE LOWER(s.name) = LOWER(:specialty))")
+    Collection<Vet> findBySpecialty(@Param("specialty") String specialty);
 }

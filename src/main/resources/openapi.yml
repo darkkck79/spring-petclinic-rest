@@ -1647,6 +1647,14 @@ paths:
       operationId: listVets
       summary: Lists vets
       description: Returns an array of vets.
+      parameters:
+        - name: specialty
+          in: query
+          description: Specialty name (exact match, case-insensitive).
+          required: false
+          schema:
+            type: string
+            example: radiology
       responses:
         200:
           description: Vets found and returned.
@@ -1668,6 +1676,12 @@ paths:
               description: An ID for this version of the response.
               schema:
                 type: string
+        404:
+          description: Vets not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
         500:
           description: Server error.
           content:

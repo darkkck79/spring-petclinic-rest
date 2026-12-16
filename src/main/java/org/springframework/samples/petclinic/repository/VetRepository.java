@@ -38,6 +38,17 @@ public interface VetRepository {
      * @return a <code>Collection</code> of <code>Vet</code>s
      */
     Collection<Vet> findAll() throws DataAccessException;
+
+    /**
+     * Retrieve <code>Vet</code>s from the data store by specialty, returning all vets who have a specialty whose name
+     * matches the given name exactly (case-insensitive). Each matching vet is returned once with all of its
+     * specialties.
+     *
+     * @param specialty Value to search for
+     * @return a <code>Collection</code> of matching <code>Vet</code>s (or an empty <code>Collection</code> if none
+     * found)
+     */
+    Collection<Vet> findBySpecialty(String specialty) throws DataAccessException;
     
 	Vet findById(int id) throws DataAccessException;
 
