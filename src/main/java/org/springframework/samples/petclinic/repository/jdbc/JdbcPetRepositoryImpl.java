@@ -128,26 +128,39 @@ public class JdbcPetRepositoryImpl implements PetRepository {
 
 	@Override
 	public Collection<Pet> findAll() throws DataAccessException {
-		return findAllPets("");
+		return findAllPets("", new HashMap<>(), "");
 	}
 
 	@Override
 	public Collection<Pet> findAll(PetSort sort) throws DataAccessException {
-		String orderBy = switch (sort) {
+		return findAllPets("", new HashMap<>(), orderByClause(sort));
+	}
+
+	@Override
+	public Collection<Pet> findAllByTypeName(String typeName, PetSort sort) throws DataAccessException {
+		Map<String, Object> params = new HashMap<>();
+		params.put("type", typeName);
+		return findAllPets(" WHERE type_id IN (SELECT id FROM types WHERE LOWER(name) = LOWER(:type))",
+				params, orderByClause(sort));
+	}
+
+	private String orderByClause(PetSort sort) {
+		if (sort == null) {
+			return " ORDER BY pets.id ASC";
+		}
+		return switch (sort) {
 			case NAME_ASC -> " ORDER BY LOWER(name) ASC, pets.id ASC";
 			case NAME_DESC -> " ORDER BY LOWER(name) DESC, pets.id ASC";
 			case BIRTH_DATE_ASC -> " ORDER BY birth_date ASC, pets.id ASC";
 			case BIRTH_DATE_DESC -> " ORDER BY birth_date DESC, pets.id ASC";
 		};
-		return findAllPets(orderBy);
 	}
 
-	private Collection<Pet> findAllPets(String orderBy) {
-		Map<String, Object> params = new HashMap<>();
+	private Collection<Pet> findAllPets(String where, Map<String, Object> params, String orderBy) {
 		Collection<Pet> pets = new ArrayList<>();
 		Collection<JdbcPet> jdbcPets;
 		jdbcPets = this.namedParameterJdbcTemplate
-				.query("SELECT pets.id as pets_id, name, birth_date, type_id, owner_id FROM pets" + orderBy,
+				.query("SELECT pets.id as pets_id, name, birth_date, type_id, owner_id FROM pets" + where + orderBy,
 				params,
 				new JdbcPetRowMapper());
 		Collection<PetType> petTypes = this.namedParameterJdbcTemplate.query("SELECT id, name FROM types ORDER BY name",

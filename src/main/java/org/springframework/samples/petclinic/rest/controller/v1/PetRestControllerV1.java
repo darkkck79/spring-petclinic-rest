@@ -65,13 +65,16 @@ public class PetRestControllerV1 implements PetsApi {
 
     @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
     @Override
-    public ResponseEntity<List<PetDto>> listPets(String sort) {
+    public ResponseEntity<List<PetDto>> listPets(String sort, String type) {
+        PetSort petSort = sort == null ? null : PetSort.fromValue(sort).orElseThrow(
+            () -> new InvalidRequestParameterException(
+                "sort", sort, Arrays.stream(PetSort.values()).map(PetSort::getValue).toList()));
         Collection<Pet> found;
-        if (sort == null) {
+        if (type != null) {
+            found = this.clinicService.findPetsByTypeName(type, petSort);
+        } else if (petSort == null) {
             found = this.clinicService.findAllPets();
         } else {
-            PetSort petSort = PetSort.fromValue(sort).orElseThrow(() -> new InvalidRequestParameterException(
-                "sort", sort, Arrays.stream(PetSort.values()).map(PetSort::getValue).toList()));
             found = this.clinicService.findAllPets(petSort);
         }
         List<PetDto> pets = new ArrayList<>(petMapper.toPetsDto(found));

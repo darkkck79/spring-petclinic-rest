@@ -861,6 +861,13 @@ paths:
               - -name
               - birthDate
               - -birthDate
+        - name: type
+          in: query
+          description: Pet type name (exact match, case-insensitive).
+          required: false
+          schema:
+            type: string
+            example: cat
       responses:
         200:
           description: Pet types found and returned.

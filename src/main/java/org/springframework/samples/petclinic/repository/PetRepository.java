@@ -18,6 +18,7 @@ package org.springframework.samples.petclinic.repository;
 import java.util.Collection;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -77,6 +78,17 @@ public interface PetRepository {
      * @return a <code>Collection</code> of <code>Pet</code>s in the requested order
      */
     Collection<Pet> findAll(PetSort sort) throws DataAccessException;
+
+    /**
+     * Retrieve the <code>Pet</code>s whose type name equals the given name, ignoring case. The match is
+     * done by the data store. Results are ordered by <code>sort</code> with ties broken by id ascending,
+     * or by id ascending when <code>sort</code> is null.
+     *
+     * @param typeName the pet type name
+     * @param sort the requested order, or null
+     * @return the matching <code>Pet</code>s, empty if none match
+     */
+    Collection<Pet> findAllByTypeName(String typeName, @Nullable PetSort sort) throws DataAccessException;
 
     Page<Pet> findAll(Pageable pageable) throws DataAccessException;
 
