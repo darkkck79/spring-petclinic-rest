@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.samples.petclinic.model.BaseEntity;
 import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.OwnerStats;
 
 /**
  * Repository class for <code>Owner</code> domain objects All method names are compliant with Spring Data naming
@@ -76,6 +77,15 @@ public interface OwnerRepository {
      * @throws org.springframework.dao.DataRetrievalFailureException if not found
      */
     Owner findById(int id) throws DataAccessException;
+
+    /**
+     * Retrieve aggregated visit statistics for an <code>Owner</code> from the data store using a single aggregate query.
+     *
+     * @param ownerId the owner id to compute statistics for
+     * @return the {@link OwnerStats} if found, or <code>null</code> if not found
+     * @throws org.springframework.dao.DataRetrievalFailureException if not found
+     */
+    OwnerStats findStatsByOwnerId(int ownerId) throws DataAccessException;
 
 
     /**

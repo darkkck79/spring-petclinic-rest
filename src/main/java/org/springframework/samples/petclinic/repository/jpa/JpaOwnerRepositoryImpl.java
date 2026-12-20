@@ -21,6 +21,7 @@ import java.util.List;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Profile;
@@ -28,7 +29,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.OwnerStats;
 import org.springframework.samples.petclinic.repository.OwnerRepository;
 import org.springframework.stereotype.Repository;
 
@@ -86,6 +89,22 @@ public class JpaOwnerRepositoryImpl implements OwnerRepository {
         Query query = this.em.createQuery("SELECT owner FROM Owner owner left join fetch owner.pets WHERE owner.id =:id");
         query.setParameter("id", id);
         return (Owner) query.getSingleResult();
+    }
+
+    @Override
+    public OwnerStats findStatsByOwnerId(int ownerId) throws DataAccessException {
+        TypedQuery<OwnerStats> query = this.em.createQuery(
+            "SELECT new org.springframework.samples.petclinic.model.OwnerStats("
+                + "o.id, count(distinct p.id), count(v.id), min(v.date), max(v.date), "
+                + "coalesce(round(cast(count(v.id) as BigDecimal(19,6)) / nullif(count(distinct p.id), 0L), 2), 0bd)) "
+                + "FROM Owner o LEFT JOIN o.pets p LEFT JOIN p.visits v WHERE o.id = :id GROUP BY o.id",
+            OwnerStats.class);
+        query.setParameter("id", ownerId);
+        List<OwnerStats> results = query.getResultList();
+        if (results.isEmpty()) {
+            throw new ObjectRetrievalFailureException(Owner.class, ownerId);
+        }
+        return results.get(0);
     }
 
 

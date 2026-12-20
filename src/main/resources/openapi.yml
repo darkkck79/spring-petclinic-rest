@@ -366,6 +366,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /owners/{ownerId}/stats:
+    get:
+      tags:
+        - owners
+      operationId: getOwnerStats
+      summary: Get visit statistics for a pet owner
+      description: Returns visit statistics for the pet owner or a 404 error.
+      parameters:
+        - name: ownerId
+          in: path
+          description: The ID of the pet owner.
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            example: 1
+      responses:
+        200:
+          description: Owner visit statistics found and returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerStats'
+        400:
+          description: Bad request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        404:
+          description: Owner not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        500:
+          description: Server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /owners/{ownerId}/pets:
     post:
       tags:
@@ -2139,6 +2181,58 @@ components:
               readOnly: true
           required:
             - pets
+    OwnerStats:
+      title: Owner stats
+      description: Visit statistics for a pet owner.
+      type: object
+      properties:
+        ownerId:
+          title: Owner ID
+          description: The ID of the pet owner.
+          type: integer
+          format: int32
+          minimum: 0
+          example: 6
+          readOnly: true
+        petCount:
+          title: Pet count
+          description: The total number of pets owned by the owner.
+          type: integer
+          format: int32
+          minimum: 0
+          example: 2
+        visitCount:
+          title: Visit count
+          description: The total number of visits across all of the owner's pets.
+          type: integer
+          format: int32
+          minimum: 0
+          example: 3
+        firstVisitDate:
+          title: First visit date
+          description: The earliest visit date across all of the owner's pets, or null if none.
+          type: string
+          format: date
+          nullable: true
+          example: '2013-01-01'
+        lastVisitDate:
+          title: Last visit date
+          description: The latest visit date across all of the owner's pets, or null if none.
+          type: string
+          format: date
+          nullable: true
+          example: '2013-01-04'
+        averageVisitsPerPet:
+          title: Average visits per pet
+          description: Average visits per pet rounded half-up to 2 decimal places (0 if no pets).
+          type: number
+          minimum: 0
+          example: 1.50
+      required:
+        - ownerId
+        - petCount
+        - visitCount
+        - averageVisitsPerPet
     OwnerPage:
       title: Owner page
       description: A page of pet owners.

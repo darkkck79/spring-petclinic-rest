@@ -27,6 +27,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.OwnerStats;
 import org.springframework.samples.petclinic.model.Pet;
 import org.springframework.samples.petclinic.model.PetType;
 import org.springframework.samples.petclinic.model.Visit;
@@ -36,6 +37,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
 import jakarta.transaction.Transactional;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -131,6 +133,38 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         }
         loadPetsAndVisits(owner);
         return owner;
+    }
+
+    @Override
+    public OwnerStats findStatsByOwnerId(int ownerId) throws DataAccessException {
+        Map<String, Object> params = new HashMap<>();
+        params.put("id", ownerId);
+        List<OwnerStats> results = this.namedParameterJdbcTemplate.query(
+            "SELECT o.id AS owner_id, "
+                + "COUNT(DISTINCT p.id) AS pet_count, "
+                + "COUNT(v.id) AS visit_count, "
+                + "MIN(v.visit_date) AS first_visit_date, "
+                + "MAX(v.visit_date) AS last_visit_date, "
+                + "COALESCE(ROUND(CAST(COUNT(v.id) AS DECIMAL(19,6)) / NULLIF(COUNT(DISTINCT p.id), 0), 2), 0) AS average_visits_per_pet "
+                + "FROM owners o "
+                + "LEFT JOIN pets p ON p.owner_id = o.id "
+                + "LEFT JOIN visits v ON v.pet_id = p.id "
+                + "WHERE o.id = :id "
+                + "GROUP BY o.id",
+            params,
+            (rs, rowNum) -> new OwnerStats(
+                rs.getInt("owner_id"),
+                rs.getLong("pet_count"),
+                rs.getLong("visit_count"),
+                rs.getObject("first_visit_date", LocalDate.class),
+                rs.getObject("last_visit_date", LocalDate.class),
+                rs.getBigDecimal("average_visits_per_pet")
+            )
+        );
+        if (results.isEmpty()) {
+            throw new ObjectRetrievalFailureException(Owner.class, ownerId);
+        }
+        return results.get(0);
     }
 
     public void loadPetsAndVisits(final Owner owner) {

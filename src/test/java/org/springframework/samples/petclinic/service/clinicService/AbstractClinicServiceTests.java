@@ -27,6 +27,7 @@ import org.springframework.samples.petclinic.util.EntityUtils;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -510,7 +511,7 @@ abstract class AbstractClinicServiceTests {
     @Test
     void shouldFindOwnersPage(){
         Page<Owner> owners = this.clinicService.findOwners(null, PageRequest.of(0, 3, Sort.by("id")));
-        assertThat(owners.getTotalElements()).isEqualTo(10);
+        assertThat(owners.getTotalElements()).isEqualTo(11);
         assertThat(owners.getTotalPages()).isEqualTo(4);
         assertThat(owners.getContent())
             .extracting(Owner::getFirstName)
@@ -711,6 +712,96 @@ abstract class AbstractClinicServiceTests {
     void shouldNotFindOwnersWhenLastNameAndCityDoNotMatchTogether() {
         Collection<Owner> owners = this.clinicService.findOwnerByLastNameAndCity("Davis", "Madison");
         assertThat(owners).isEmpty();
+    }
+
+    @Test
+    void shouldFindOwnerStatsForOwnerWithVisits() {
+        OwnerStats stats = this.clinicService.findOwnerStats(6);
+        assertThat(stats).isNotNull();
+        assertThat(stats.ownerId()).isEqualTo(6);
+        assertThat(stats.petCount()).isEqualTo(2L);
+        assertThat(stats.visitCount()).isEqualTo(4L);
+        assertThat(stats.firstVisitDate()).isEqualTo(LocalDate.of(2013, 1, 1));
+        assertThat(stats.lastVisitDate()).isEqualTo(LocalDate.of(2013, 1, 4));
+        assertThat(stats.averageVisitsPerPet()).isEqualByComparingTo(new BigDecimal("2.00"));
+    }
+
+    @Test
+    @Transactional
+    void shouldRoundNonIntegerAverageHalfUp() {
+        Owner owner10 = this.clinicService.findOwnerById(10);
+        Pet pet = new Pet();
+        pet.setName("Milo");
+        Collection<PetType> types = this.clinicService.findPetTypes();
+        pet.setType(EntityUtils.getById(types, PetType.class, 2));
+        pet.setBirthDate(LocalDate.of(2013, 5, 1));
+        owner10.addPet(pet);
+        this.clinicService.savePet(pet);
+        this.clinicService.saveOwner(owner10);
+
+        Visit visit1 = new Visit();
+        visit1.setPet(pet);
+        visit1.setDate(LocalDate.of(2014, 5, 1));
+        visit1.setDescription("first checkup");
+        this.clinicService.saveVisit(visit1);
+        clearCache();
+
+        OwnerStats statsAfterOneVisit = this.clinicService.findOwnerStats(10);
+        assertThat(statsAfterOneVisit).isNotNull();
+        assertThat(statsAfterOneVisit.ownerId()).isEqualTo(10);
+        assertThat(statsAfterOneVisit.petCount()).isEqualTo(3L);
+        assertThat(statsAfterOneVisit.visitCount()).isEqualTo(1L);
+        assertThat(statsAfterOneVisit.firstVisitDate()).isEqualTo(LocalDate.of(2014, 5, 1));
+        assertThat(statsAfterOneVisit.lastVisitDate()).isEqualTo(LocalDate.of(2014, 5, 1));
+        assertThat(statsAfterOneVisit.averageVisitsPerPet()).isEqualByComparingTo(new BigDecimal("0.33"));
+
+        Pet savedPet = this.clinicService.findPetById(pet.getId());
+        Visit visit2 = new Visit();
+        visit2.setPet(savedPet);
+        visit2.setDate(LocalDate.of(2014, 6, 1));
+        visit2.setDescription("second checkup");
+        this.clinicService.saveVisit(visit2);
+        clearCache();
+
+        OwnerStats statsAfterTwoVisits = this.clinicService.findOwnerStats(10);
+        assertThat(statsAfterTwoVisits).isNotNull();
+        assertThat(statsAfterTwoVisits.ownerId()).isEqualTo(10);
+        assertThat(statsAfterTwoVisits.petCount()).isEqualTo(3L);
+        assertThat(statsAfterTwoVisits.visitCount()).isEqualTo(2L);
+        assertThat(statsAfterTwoVisits.firstVisitDate()).isEqualTo(LocalDate.of(2014, 5, 1));
+        assertThat(statsAfterTwoVisits.lastVisitDate()).isEqualTo(LocalDate.of(2014, 6, 1));
+        assertThat(statsAfterTwoVisits.averageVisitsPerPet()).isEqualByComparingTo(new BigDecimal("0.67"));
+    }
+
+    @Test
+    void shouldFindOwnerStatsForOwnerWithPetsButNoVisits() {
+        OwnerStats stats = this.clinicService.findOwnerStats(10);
+        assertThat(stats).isNotNull();
+        assertThat(stats.ownerId()).isEqualTo(10);
+        assertThat(stats.petCount()).isEqualTo(2L);
+        assertThat(stats.visitCount()).isEqualTo(0L);
+        assertThat(stats.firstVisitDate()).isNull();
+        assertThat(stats.lastVisitDate()).isNull();
+        assertThat(stats.averageVisitsPerPet()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void shouldFindOwnerStatsForOwnerWithoutPets() {
+        OwnerStats stats = this.clinicService.findOwnerStats(11);
+        assertThat(stats).isNotNull();
+        assertThat(stats.ownerId()).isEqualTo(11);
+        assertThat(stats.petCount()).isEqualTo(0L);
+        assertThat(stats.visitCount()).isEqualTo(0L);
+        assertThat(stats.firstVisitDate()).isNull();
+        assertThat(stats.lastVisitDate()).isNull();
+        assertThat(stats.averageVisitsPerPet()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(new OwnerStats(11, 0L, 0L, null, null, null).averageVisitsPerPet())
+            .isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void shouldReturnNullStatsForUnknownOwner() {
+        assertThat(this.clinicService.findOwnerStats(9999)).isNull();
     }
 
     void clearCache() {}
