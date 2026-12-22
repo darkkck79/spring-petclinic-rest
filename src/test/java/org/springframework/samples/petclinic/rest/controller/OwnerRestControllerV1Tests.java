@@ -28,6 +28,7 @@ import org.springframework.samples.petclinic.mapper.OwnerMapper;
 import org.springframework.samples.petclinic.mapper.PetMapper;
 import org.springframework.samples.petclinic.mapper.VisitMapper;
 import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.OwnerStats;
 import org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice;
 import org.springframework.samples.petclinic.rest.dto.OwnerDto;
 import org.springframework.samples.petclinic.rest.filter.OwnerETagFilter;
@@ -45,6 +46,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -664,6 +666,39 @@ class OwnerRestControllerV1Tests {
             .andExpect(jsonPath("$.[0].id").value(1))
             .andExpect(jsonPath("$.[0].lastName").value("Franklin"))
             .andExpect(jsonPath("$.[0].city").value("Madison"));
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER_ADMIN")
+    void testGetOwnerStatsSuccess() throws Exception {
+        OwnerStats stats = new OwnerStats(
+            6,
+            2L,
+            3L,
+            LocalDate.of(2013, 1, 1),
+            LocalDate.of(2013, 1, 4),
+            new BigDecimal("1.50")
+        );
+        given(this.clinicService.findOwnerStats(6)).willReturn(stats);
+        this.mockMvc.perform(get("/api/owners/6/stats")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/json"))
+            .andExpect(jsonPath("$.ownerId").value(6))
+            .andExpect(jsonPath("$.petCount").value(2))
+            .andExpect(jsonPath("$.visitCount").value(3))
+            .andExpect(jsonPath("$.firstVisitDate").value("2013-01-01"))
+            .andExpect(jsonPath("$.lastVisitDate").value("2013-01-04"))
+            .andExpect(jsonPath("$.averageVisitsPerPet").value(1.5));
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER_ADMIN")
+    void testGetOwnerStatsNotFound() throws Exception {
+        given(this.clinicService.findOwnerStats(99)).willReturn(null);
+        this.mockMvc.perform(get("/api/owners/99/stats")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNotFound());
     }
 
 }

@@ -5,9 +5,11 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.springframework.data.domain.Page;
 import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.OwnerStats;
 import org.springframework.samples.petclinic.rest.dto.OwnerDto;
 import org.springframework.samples.petclinic.rest.dto.OwnerFieldsDto;
 import org.springframework.samples.petclinic.rest.dto.OwnerPageDto;
+import org.springframework.samples.petclinic.rest.dto.OwnerStatsDto;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,6 +21,8 @@ import java.util.List;
 public interface OwnerMapper {
 
     OwnerDto toOwnerDto(Owner owner);
+
+    OwnerStatsDto toOwnerStatsDto(OwnerStats stats);
 
     Owner toOwner(OwnerDto ownerDto);
 

@@ -236,6 +236,12 @@ public class ClinicServiceImpl implements ClinicService {
 
     @Override
     @Transactional(readOnly = true)
+    public OwnerStats findOwnerStats(int ownerId) throws DataAccessException {
+        return findEntityById(() -> ownerRepository.findStatsByOwnerId(ownerId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Pet findPetById(int id) throws DataAccessException {
         return findEntityById(() -> petRepository.findById(id));
     }
